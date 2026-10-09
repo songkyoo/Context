@@ -1,0 +1,13 @@
+{
+  "author": {
+    "name": "Gyu Song",
+    "url": "https://github.com/songkyoo"
+  },
+  "displayName": "Context",
+  "license": "Unlicense",
+  "licensesUrl": "https://unlicense.org/",
+  "name": "com.macaron-games.context",
+  "unity": "6000.0",
+  "version": "1.0.0"
+}
+
