@@ -6,11 +6,13 @@ using UnityEngine;
 
 namespace Macaron.Context.Tests
 {
-    public sealed class IntContextProviderComponent : MonoBehaviour, IContextProvider<int>
+    public sealed class IntContextProviderComponent : MonoBehaviour, IContextProvider<int>, IContextProviderScope
     {
         readonly ContextProvider<int> _provider = new(0);
 
         public IEqualityComparer<int> Comparer => _provider.Comparer;
+
+        public bool RetainConnectionWithinHierarchy { get; set; }
 
         public int Value
         {

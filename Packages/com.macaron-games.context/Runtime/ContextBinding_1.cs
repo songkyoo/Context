@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using UnityEngine;
 
 using static Macaron.Context.Utility;
 
@@ -64,6 +65,46 @@ namespace Macaron.Context
         {
             ThrowIfDisposed();
 
+            if (_provider is IContextProviderScope { RetainConnectionWithinHierarchy: true } and Component component
+                && component != null
+                && binder.transform.IsChildOf(component.transform)
+            )
+            {
+                return;
+            }
+
+            RefreshConnectionCore(binder);
+        }
+
+        public void Connect()
+        {
+            ThrowIfDisposed();
+            ConnectToProvider();
+        }
+
+        public void Disconnect()
+        {
+            ThrowIfDisposed();
+            DisconnectCore();
+        }
+
+        public void Dispose()
+        {
+            if (!TrySet(ref _isDisposed, true))
+            {
+                return;
+            }
+
+            DisconnectCore();
+
+            _provider = null;
+            _dispatcher.Clear();
+        }
+        #endregion
+
+        #region Methods
+        void RefreshConnectionCore(ContextBinder binder)
+        {
             var provider = binder.GetComponentInParent<IContextProvider<T>>(includeInactive: true);
 
             if (!ReferenceEquals(provider, _provider))
@@ -95,33 +136,6 @@ namespace Macaron.Context
             }
         }
 
-        public void Connect()
-        {
-            ThrowIfDisposed();
-            ConnectToProvider();
-        }
-
-        public void Disconnect()
-        {
-            ThrowIfDisposed();
-            DisconnectCore();
-        }
-
-        public void Dispose()
-        {
-            if (!TrySet(ref _isDisposed, true))
-            {
-                return;
-            }
-
-            DisconnectCore();
-
-            _provider = null;
-            _dispatcher.Clear();
-        }
-        #endregion
-
-        #region Methods
         void ConnectToProvider()
         {
             if (_provider is null || !TrySet(ref _isConnected, true))

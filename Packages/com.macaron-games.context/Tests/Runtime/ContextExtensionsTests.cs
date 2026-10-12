@@ -76,6 +76,136 @@ namespace Macaron.Context.Tests
         }
 
         [Test]
+        public void Use_WhenProviderRetainsConnectionWithinHierarchy_IgnoresNestedProviderAfterReparenting()
+        {
+            var providerObject = new GameObject("Provider");
+            var firstBranch = new GameObject("First Branch");
+            var nestedProviderObject = new GameObject("Nested Provider");
+            var consumerObject = new GameObject("Consumer");
+            IDisposable? subscription = null;
+
+            try
+            {
+                var provider = providerObject.AddComponent<IntContextProviderComponent>();
+                provider.RetainConnectionWithinHierarchy = true;
+                provider.Value = 10;
+
+                var nestedProvider = nestedProviderObject.AddComponent<IntContextProviderComponent>();
+                nestedProvider.Value = 20;
+
+                firstBranch.transform.SetParent(providerObject.transform);
+                nestedProviderObject.transform.SetParent(providerObject.transform);
+                consumerObject.transform.SetParent(firstBranch.transform);
+
+                var connectedValues = new List<int>();
+                var disconnectedValues = new List<int>();
+                var changedValues = new List<int>();
+
+                subscription = consumerObject.Use<int>(
+                    onNext: changedValues.Add,
+                    onConnected: connectedValues.Add,
+                    onDisconnected: disconnectedValues.Add
+                );
+
+                consumerObject.transform.SetParent(nestedProviderObject.transform);
+                provider.Value = 11;
+                nestedProvider.Value = 21;
+
+                Assert.That(consumerObject.Get<int>(), Is.EqualTo(11));
+                Assert.That(connectedValues, Is.EqualTo(new[] { 10 }));
+                Assert.That(disconnectedValues, Is.Empty);
+                Assert.That(changedValues, Is.EqualTo(new[] { 11 }));
+            }
+            finally
+            {
+                subscription?.Dispose();
+                DestroyImmediate(consumerObject);
+                DestroyImmediate(providerObject);
+            }
+        }
+
+        [Test]
+        public void Use_WhenRetainedProviderHierarchyIsExited_ConnectsToNewProvider()
+        {
+            var firstProviderObject = new GameObject("First Provider");
+            var secondProviderObject = new GameObject("Second Provider");
+            var consumerObject = new GameObject("Consumer");
+            IDisposable? subscription = null;
+
+            try
+            {
+                var firstProvider = firstProviderObject.AddComponent<IntContextProviderComponent>();
+                firstProvider.RetainConnectionWithinHierarchy = true;
+                firstProvider.Value = 10;
+
+                var secondProvider = secondProviderObject.AddComponent<IntContextProviderComponent>();
+                secondProvider.Value = 20;
+
+                consumerObject.transform.SetParent(firstProviderObject.transform);
+
+                var changedValues = new List<int>();
+                subscription = consumerObject.Use<int>(
+                    onNext: changedValues.Add,
+                    onConnected: _ => { }
+                );
+
+                consumerObject.transform.SetParent(secondProviderObject.transform);
+                firstProvider.Value = 11;
+                secondProvider.Value = 21;
+
+                Assert.That(consumerObject.Get<int>(), Is.EqualTo(21));
+                Assert.That(changedValues, Is.EqualTo(new[] { 20, 21 }));
+            }
+            finally
+            {
+                subscription?.Dispose();
+                DestroyImmediate(consumerObject);
+                DestroyImmediate(firstProviderObject);
+                DestroyImmediate(secondProviderObject);
+            }
+        }
+
+        [Test]
+        public void Use_WhenProviderDoesNotRetainConnectionWithinHierarchy_SelectsNestedProvider()
+        {
+            var providerObject = new GameObject("Provider");
+            var nestedProviderObject = new GameObject("Nested Provider");
+            var consumerObject = new GameObject("Consumer");
+            IDisposable? subscription = null;
+
+            try
+            {
+                var provider = providerObject.AddComponent<IntContextProviderComponent>();
+                provider.Value = 10;
+
+                var nestedProvider = nestedProviderObject.AddComponent<IntContextProviderComponent>();
+                nestedProvider.Value = 20;
+
+                nestedProviderObject.transform.SetParent(providerObject.transform);
+                consumerObject.transform.SetParent(providerObject.transform);
+
+                var changedValues = new List<int>();
+                subscription = consumerObject.Use<int>(
+                    onNext: changedValues.Add,
+                    onConnected: _ => { }
+                );
+
+                consumerObject.transform.SetParent(nestedProviderObject.transform);
+                provider.Value = 11;
+                nestedProvider.Value = 21;
+
+                Assert.That(consumerObject.Get<int>(), Is.EqualTo(21));
+                Assert.That(changedValues, Is.EqualTo(new[] { 20, 21 }));
+            }
+            finally
+            {
+                subscription?.Dispose();
+                DestroyImmediate(consumerObject);
+                DestroyImmediate(providerObject);
+            }
+        }
+
+        [Test]
         public void Use_WhenConsumerIsInactive_ConnectsWithLatestValueOnActivation()
         {
             var providerObject = new GameObject("Provider");

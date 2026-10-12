@@ -5,19 +5,25 @@ using System.Collections.Generic;
 
 namespace Macaron.Context
 {
-    public sealed class ContextProvider<T> : IContextProvider<T>
+    public sealed class ContextProvider<T> : IContextProvider<T>, IContextProviderScope
         where T : notnull
     {
         #region Fields
         readonly IEqualityComparer<T> _equalityComparer;
+        readonly bool _retainConnectionWithinHierarchy;
         T _value;
         bool _isNotifyingValueChanged;
         #endregion
 
         #region Constructors
-        public ContextProvider(T value, IEqualityComparer<T>? equalityComparer = null)
+        public ContextProvider(
+            T value,
+            IEqualityComparer<T>? equalityComparer = null,
+            bool retainConnectionWithinHierarchy = true
+        )
         {
             _equalityComparer = equalityComparer ?? EqualityComparer<T>.Default;
+            _retainConnectionWithinHierarchy = retainConnectionWithinHierarchy;
             _value = value;
         }
         #endregion
@@ -55,6 +61,10 @@ namespace Macaron.Context
         }
 
         public event Action<T>? ValueChanged;
+        #endregion
+
+        #region IContextProviderScope Interface
+        public bool RetainConnectionWithinHierarchy => _retainConnectionWithinHierarchy;
         #endregion
     }
 }
