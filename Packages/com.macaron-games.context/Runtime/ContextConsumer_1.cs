@@ -2,7 +2,7 @@
 
 using System;
 
-using static Macaron.Context.Utility;
+using static Macaron.Context.Utilities;
 
 namespace Macaron.Context
 {

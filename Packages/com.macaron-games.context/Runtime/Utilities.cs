@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Macaron.Context
 {
-    static class Utility
+    static class Utilities
     {
         public static bool TrySet<T>(ref T target, T value)
         {

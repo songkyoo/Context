@@ -3,7 +3,7 @@
 using System;
 using UnityEngine;
 
-using static Macaron.Context.Utility;
+using static Macaron.Context.Utilities;
 
 namespace Macaron.Context
 {

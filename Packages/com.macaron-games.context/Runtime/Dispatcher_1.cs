@@ -2,7 +2,7 @@
 
 using System;
 
-using static Macaron.Context.Utility;
+using static Macaron.Context.Utilities;
 
 namespace Macaron.Context
 {
@@ -42,10 +42,7 @@ namespace Macaron.Context
 
             if (_count == _consumers.Length)
             {
-                var capacity = _consumers.Length;
-                var half = capacity / 2;
-
-                Array.Resize(ref _consumers, newSize: capacity + half);
+                Array.Resize(ref _consumers, newSize: _consumers.Length * 2);
             }
 
             var index = _count;
