@@ -11,6 +11,13 @@ namespace Macaron.Context
         #region Static
         static readonly Dictionary<GameObject, ContextBinder> s_binders = new();
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStaticState()
+        {
+            // Domain Reload를 비활성화해도 이전 플레이 세션의 캐시가 남지 않게 한다.
+            s_binders.Clear();
+        }
+
         public static ContextBinding<T> Resolve<T>(GameObject gameObject)
             where T : notnull
         {
