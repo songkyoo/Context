@@ -12,6 +12,106 @@ namespace Macaron.Context.Tests
     public sealed class ContextExtensionsTests
     {
         [Test]
+        public void TryGet_WhenProviderExists_ReturnsTrueAndCurrentValue()
+        {
+            var providerObject = new GameObject("Provider");
+            var consumerObject = new GameObject("Consumer");
+
+            try
+            {
+                var provider = providerObject.AddComponent<StringContextProviderComponent>();
+
+                consumerObject.transform.SetParent(providerObject.transform);
+
+                var found = consumerObject.TryGet<string>(out var value);
+
+                Assert.That(found, Is.True);
+                Assert.That(value, Is.EqualTo(provider.Value));
+            }
+            finally
+            {
+                DestroyImmediate(consumerObject);
+                DestroyImmediate(providerObject);
+            }
+        }
+
+        [Test]
+        public void TryGet_WhenProviderIsMissing_ReturnsFalseAndDefaultValue()
+        {
+            var consumerObject = new GameObject("Consumer");
+
+            try
+            {
+                var found = consumerObject.TryGet<int>(out var value);
+
+                Assert.That(found, Is.False);
+                Assert.That(value, Is.Zero);
+            }
+            finally
+            {
+                DestroyImmediate(consumerObject);
+            }
+        }
+
+        [Test]
+        public void GetOrNull_WhenProvidersAreMissing_ReturnsNullForValueAndReferenceTypes()
+        {
+            var consumerObject = new GameObject("Consumer");
+
+            try
+            {
+                var intValue = consumerObject.GetOrNull<int>();
+                var stringValue = consumerObject.GetOrNull<string>();
+
+                Assert.That(intValue, Is.Null);
+                Assert.That(stringValue, Is.Null);
+            }
+            finally
+            {
+                DestroyImmediate(consumerObject);
+            }
+        }
+
+        [Test]
+        public void GetOrNull_WhenProviderValueIsZero_ReturnsZero()
+        {
+            var providerObject = new GameObject("Provider");
+
+            try
+            {
+                var provider = providerObject.AddComponent<IntContextProviderComponent>();
+
+                provider.Value = 0;
+
+                var value = providerObject.GetOrNull<int>();
+
+                Assert.That(value, Is.EqualTo(0));
+            }
+            finally
+            {
+                DestroyImmediate(providerObject);
+            }
+        }
+
+        [Test]
+        public void GetOrThrow_WhenProviderIsMissing_ThrowsWithContextTypeAndGameObjectName()
+        {
+            var consumerObject = new GameObject("Consumer");
+
+            try
+            {
+                var exception = Assert.Throws<InvalidOperationException>(() => consumerObject.GetOrThrow<int>());
+
+                Assert.That(exception!.Message, Does.Contain(typeof(int).FullName));
+                Assert.That(exception.Message, Does.Contain(consumerObject.name));
+            }
+            finally
+            {
+                DestroyImmediate(consumerObject);
+            }
+        }
+
+        [Test]
         public void Use_WhenProviderAlreadyExists_InvokesOnConnectedWithCurrentValue()
         {
             var providerObject = new GameObject("Provider");
@@ -111,7 +211,7 @@ namespace Macaron.Context.Tests
                 provider.Value = 11;
                 nestedProvider.Value = 21;
 
-                Assert.That(consumerObject.Get<int>(), Is.EqualTo(11));
+                Assert.That(consumerObject.GetOrThrow<int>(), Is.EqualTo(11));
                 Assert.That(connectedValues, Is.EqualTo(new[] { 10 }));
                 Assert.That(disconnectedValues, Is.Empty);
                 Assert.That(changedValues, Is.EqualTo(new[] { 11 }));
@@ -153,7 +253,7 @@ namespace Macaron.Context.Tests
                 firstProvider.Value = 11;
                 secondProvider.Value = 21;
 
-                Assert.That(consumerObject.Get<int>(), Is.EqualTo(21));
+                Assert.That(consumerObject.GetOrThrow<int>(), Is.EqualTo(21));
                 Assert.That(changedValues, Is.EqualTo(new[] { 20, 21 }));
             }
             finally
@@ -194,7 +294,7 @@ namespace Macaron.Context.Tests
                 provider.Value = 11;
                 nestedProvider.Value = 21;
 
-                Assert.That(consumerObject.Get<int>(), Is.EqualTo(21));
+                Assert.That(consumerObject.GetOrThrow<int>(), Is.EqualTo(21));
                 Assert.That(changedValues, Is.EqualTo(new[] { 20, 21 }));
             }
             finally
@@ -279,7 +379,7 @@ namespace Macaron.Context.Tests
 
                 Assert.That(connectedValues, Is.Empty);
                 Assert.That(changedValues, Is.Empty);
-                Assert.That(consumerObject.Get<int>(), Is.EqualTo(20));
+                Assert.That(consumerObject.GetOrThrow<int>(), Is.EqualTo(20));
 
                 consumerObject.SetActive(true);
 
@@ -438,7 +538,7 @@ namespace Macaron.Context.Tests
                 ancestorObject.transform.SetParent(secondProviderObject.transform);
 
                 Assert.That(probe.ChangeCount, Is.EqualTo(changeCountBeforeReparenting + 1));
-                Assert.That(consumerObject.Get<int>(), Is.EqualTo(20));
+                Assert.That(consumerObject.GetOrThrow<int>(), Is.EqualTo(20));
                 Assert.That(disconnectedValues, Is.EqualTo(new[] { 10 }));
                 Assert.That(connectedValues, Is.EqualTo(new[] { 10 }));
 
@@ -537,7 +637,7 @@ namespace Macaron.Context.Tests
                     onNext: value =>
                     {
                         changedValues.Add(value);
-                        resolvedValuesDuringChange.Add(consumerObject.Get<int>());
+                        resolvedValuesDuringChange.Add(consumerObject.GetOrThrow<int>());
                     },
                     onConnected: connectedValues.Add,
                     onDisconnected: disconnectedValues.Add

@@ -1,18 +1,47 @@
 #nullable enable
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using UnityEngine;
 
 namespace Macaron.Context
 {
     public static class ContextExtensions
     {
-        public static T? Get<T>(this GameObject gameObject)
+        public static bool TryGet<T>(this GameObject gameObject, [MaybeNullWhen(false)] out T value)
+            where T : notnull
+        {
+            var provider = ContextBinder.Resolve<T>(gameObject).Provider;
+
+            if (provider is null)
+            {
+                value = default;
+
+                return false;
+            }
+
+            value = provider.Value;
+
+            return true;
+        }
+
+        public static T? GetOrNull<T>(this GameObject gameObject)
             where T : class
         {
-            var binding = ContextBinder.Resolve<T>(gameObject);
+            return gameObject.TryGet<T>(out var value) ? value : null;
+        }
 
-            return binding.Provider?.Value;
+        public static T GetOrThrow<T>(this GameObject gameObject)
+            where T : notnull
+        {
+            if (gameObject.TryGet<T>(out var value))
+            {
+                return value;
+            }
+
+            throw new InvalidOperationException(
+                $"No context provider for '{typeof(T)}' was found for GameObject '{gameObject.name}'."
+            );
         }
 
         public static IDisposable Use<T>(

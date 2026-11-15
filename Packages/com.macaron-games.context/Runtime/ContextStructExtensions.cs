@@ -6,12 +6,10 @@ namespace Macaron.Context
 {
     public static class ContextStructExtensions
     {
-        public static T? Get<T>(this GameObject gameObject)
+        public static T? GetOrNull<T>(this GameObject gameObject)
             where T : struct
         {
-            var binding = ContextBinder.Resolve<T>(gameObject);
-
-            return binding.Provider?.Value;
+            return gameObject.TryGet<T>(out var value) ? value : null;
         }
     }
 }
