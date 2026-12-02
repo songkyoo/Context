@@ -8,7 +8,7 @@ namespace Macaron.Context
 {
     public static class ContextExtensions
     {
-        public static bool TryGet<T>(this GameObject gameObject, [MaybeNullWhen(false)] out T value)
+        public static bool TryGetValue<T>(this GameObject gameObject, [MaybeNullWhen(false)] out T value)
             where T : notnull
         {
             var provider = ContextBinder.Resolve<T>(gameObject).Provider;
@@ -25,16 +25,16 @@ namespace Macaron.Context
             return true;
         }
 
-        public static T? GetOrNull<T>(this GameObject gameObject)
+        public static T? GetValueOrNull<T>(this GameObject gameObject)
             where T : class
         {
-            return gameObject.TryGet<T>(out var value) ? value : null;
+            return gameObject.TryGetValue<T>(out var value) ? value : null;
         }
 
-        public static T GetOrThrow<T>(this GameObject gameObject)
+        public static T GetValueOrThrow<T>(this GameObject gameObject)
             where T : notnull
         {
-            if (gameObject.TryGet<T>(out var value))
+            if (gameObject.TryGetValue<T>(out var value))
             {
                 return value;
             }
